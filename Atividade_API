@@ -1,0 +1,47 @@
+from fastapi import FastAPI, HTTPException #HTTPException - usado para retornar erros #from fastapi import FastAPI - usado para criar APIs rapidas em Python
+from pydantic import BaseModel #criar modelos de dados e validar informações recebidas na API
+
+app = FastAPI(title="API de Alunos") #Titulo da API
+
+# Modelo dos dados do aluno, define como será a estrutura do aluno
+class Aluno(BaseModel):
+    id: int
+    nome: str
+    turma: str
+    idade: int
+
+# Banco de dados em memória (lista), é uma lista que vai armazenar os alunos cadastrados
+banco_alunos = []
+
+# (GET) - vai listar todos os alunos cadastrados
+@app.get("/alunos")
+def listar_alunos():
+    return banco_alunos
+
+# (POST) - vai ser usado para cadastrar um novo aluno, ja fazendo a verificação de ID duplicado
+@app.post("/alunos")
+def cadastrar_aluno(aluno: Aluno):
+    # Verificação de ID cadastrado
+    for a in banco_alunos:
+        if a.id == aluno.id:
+            raise HTTPException(status_code=400, detail="Matrícula já cadastrada!")
+    banco_alunos.append(aluno)
+    return {"mensagem": "Aluno cadastrado com sucesso!"}
+
+# (PUT) - vai fazer a atualização dos dados do aluno através do ID dele # enumerate - serve para percorrer dois objetos de uma vez só na lista
+@app.put("/alunos/{id_aluno}")
+def atualizar_aluno(id_aluno: int, aluno: Aluno):
+    for i, a in enumerate(banco_alunos):
+        if a.id == id_aluno:
+            banco_alunos[i] = aluno
+            return {"mensagem": "Aluno atualizado com sucesso!"}
+    raise HTTPException(status_code=404, detail="Aluno não encontrado.") #raise serve para mostrar uma exceção(erro), sempre que chegar nesta linha ele interrompe o funcionamento
+
+# (DELETE) - Fazer a remoção de um aluno pelo seu ID
+@app.delete("/alunos/{id_aluno}")
+def deletar_aluno(id_aluno: int):
+    for i, a in enumerate(banco_alunos):
+        if a.id == id_aluno:
+            del banco_alunos[i]
+            return {"mensagem": "Aluno deletado com sucesso!"}
+    raise HTTPException(status_code=404, detail="Aluno não encontrado.") 
